@@ -71,12 +71,48 @@ Then set this in `.env`:
 DATABASE_URL="postgresql://postgres:postgres@localhost:5432/learning_journal_db"
 ```
 
-## Useful commands
+## Database changes with Prisma & Neon
+
+Prisma manages database schema changes through **migrations**. The `schema.prisma` file defines the desired database structure, while migration files keep track of how that structure evolves over time.
+
+### Workflow
+
+**1. Update the schema**
+
+Make your changes in `prisma/schema.prisma` (add a model, column, relationship, etc.).
+
+**2. Create and apply a migration locally**
 
 ```bash
-npm run dev        # start dev server
-npm run build      # production build
-npm run db:push    # sync Prisma schema to database
-npm run db:seed    # seed admin user and starter content
-npm run db:studio  # browse data with Prisma Studio
+npx prisma migrate dev --name add_new_columns
 ```
+
+This generates a SQL migration inside `prisma/migrations/`, applies it to your local database, and updates Prisma Client.
+
+**3. Review and commit**
+
+Review the generated SQL before applying it to production. Commit both `prisma/schema.prisma` and `prisma/migrations/`.
+
+**4. Apply migrations to Neon (production)**
+
+Set `DATABASE_URL` to your Neon production connection string, then:
+
+```bash
+npx prisma migrate status
+npx prisma migrate deploy
+```
+
+`migrate deploy` applies pending migrations without resetting existing data.
+
+### Important things to remember
+
+- Always commit migration files — they are the database change history.
+- Never use `migrate dev` on production.
+- Avoid `db push` for normal development when using migration-based workflows.
+- Never modify or delete migrations that have already been applied.
+- Keep local, preview, and production databases separate.
+- Review generated SQL before applying production migrations.
+
+**Mental model:** Update schema → Generate migration → Review → Commit → Deploy migration to Neon.
+
+## Useful commands
