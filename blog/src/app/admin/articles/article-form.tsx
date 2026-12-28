@@ -1,11 +1,24 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createArticle, updateArticle } from "@/actions/articles";
+import { MarkdownPreview } from "@/components/markdown-preview";
+import { cn } from "@/lib/utils";
 
 type Category = { id: string; name: string };
+
+type DraftState = {
+  title: string;
+  excerpt: string;
+  coverImage: string;
+  content: string;
+  categoryId: string;
+  tags: string;
+  featured: boolean;
+  savedAt: number;
+};
 
 export function ArticleForm({
   categories,
@@ -33,6 +46,62 @@ export function ArticleForm({
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? categories[0]?.id ?? "");
   const [tags, setTags] = useState(initial?.tags.join(", ") ?? "");
   const [featured, setFeatured] = useState(initial?.featured ?? false);
+  const [showPreview, setShowPreview] = useState(false);
+  const [autoSaveStatus, setAutoSaveStatus] = useState("");
+
+  const draftKey = initial ? `draft-${initial.id}` : "draft-new";
+  const hasRestoredRef = useRef(false);
+
+  // Restore draft on mount
+  useEffect(() => {
+    if (hasRestoredRef.current) return;
+    hasRestoredRef.current = true;
+    try {
+      const raw = localStorage.getItem(draftKey);
+      if (!raw) return;
+      const draft: DraftState = JSON.parse(raw);
+      if (!draft.content && !draft.title) return;
+
+      const isNewer = !initial || draft.savedAt > Date.now() - 86400000;
+      const isDifferent = !initial || draft.content !== initial.content || draft.title !== initial.title;
+
+      if (isNewer && isDifferent) {
+        toast("You have an auto-saved draft", {
+          description: `From ${new Date(draft.savedAt).toLocaleString()}`,
+          action: {
+            label: "Restore",
+            onClick: () => {
+              setTitle(draft.title);
+              setExcerpt(draft.excerpt);
+              setCoverImage(draft.coverImage);
+              setContent(draft.content);
+              setCategoryId(draft.categoryId || categories[0]?.id || "");
+              setTags(draft.tags);
+              setFeatured(draft.featured);
+              toast.success("Draft restored");
+            },
+          },
+          duration: 10000,
+        });
+      }
+    } catch {}
+  }, []);
+
+  // Auto-save to localStorage
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (!title && !content) return;
+      const draft: DraftState = {
+        title, excerpt, coverImage, content, categoryId, tags, featured,
+        savedAt: Date.now(),
+      };
+      localStorage.setItem(draftKey, JSON.stringify(draft));
+      setAutoSaveStatus("Draft auto-saved");
+      const fade = setTimeout(() => setAutoSaveStatus(""), 2000);
+      return () => clearTimeout(fade);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [title, excerpt, coverImage, content, categoryId, tags, featured, draftKey]);
 
   const submit = (published: boolean) => {
     if (!title.trim()) {
@@ -59,9 +128,11 @@ export function ArticleForm({
         if (initial) {
           await updateArticle(initial.id, input);
           toast.success("Saved");
+          localStorage.removeItem(draftKey);
           router.refresh();
         } else {
           await createArticle(input);
+          localStorage.removeItem(draftKey);
         }
       } catch (e) {
         toast.error("Something went wrong. Please try again.");
@@ -85,13 +156,58 @@ export function ArticleForm({
           rows={2}
           className="w-full resize-none rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-foreground/30"
         />
-        <textarea
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          placeholder="Write in Markdown…"
-          rows={24}
-          className="w-full resize-y rounded-md border border-border bg-surface px-4 py-3 font-mono text-sm outline-none focus:border-foreground/30"
-        />
+
+        {/* Write / Preview tabs */}
+        <div className="flex items-center gap-1 border-b border-border">
+          <button
+            type="button"
+            onClick={() => setShowPreview(false)}
+            className={cn(
+              "px-3 py-2 text-sm transition-colors",
+              !showPreview
+                ? "border-b-2 border-foreground font-medium"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            Write
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowPreview(true)}
+            className={cn(
+              "px-3 py-2 text-sm transition-colors",
+              showPreview
+                ? "border-b-2 border-foreground font-medium"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            Preview
+          </button>
+          {autoSaveStatus && (
+            <span className="ml-auto text-xs text-muted-foreground">{autoSaveStatus}</span>
+          )}
+        </div>
+
+        {showPreview ? (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <textarea
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="Write in Markdown…"
+              rows={24}
+              className="hidden w-full resize-y rounded-md border border-border bg-surface px-4 py-3 font-mono text-sm outline-none focus:border-foreground/30 md:block"
+            />
+            <MarkdownPreview content={content} />
+          </div>
+        ) : (
+          <textarea
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            placeholder="Write in Markdown…"
+            rows={24}
+            className="w-full resize-y rounded-md border border-border bg-surface px-4 py-3 font-mono text-sm outline-none focus:border-foreground/30"
+          />
+        )}
       </div>
 
       <div className="space-y-6">

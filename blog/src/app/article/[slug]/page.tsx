@@ -14,6 +14,7 @@ import {
   getRelatedArticles,
 } from "@/lib/queries";
 import { extractHeadings, formatDate } from "@/lib/utils";
+import { BookmarkButton } from "@/components/bookmark-button";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
 export const revalidate = 60;
@@ -82,7 +83,18 @@ export default async function ArticlePage({
               {article.publishedAt && <span>{formatDate(article.publishedAt)}</span>}
               <span aria-hidden>&middot;</span>
               <span>{article.readingTime} min read</span>
-              <span className="ml-auto">
+              <span className="ml-auto flex items-center gap-2">
+                <BookmarkButton
+                  article={{
+                    slug: article.slug,
+                    title: article.title,
+                    excerpt: article.excerpt,
+                    coverImage: article.coverImage,
+                    readingTime: article.readingTime,
+                    publishedAt: article.publishedAt?.toISOString() ?? null,
+                    category: article.category,
+                  }}
+                />
                 <ShareButton title={article.title} url={url} />
               </span>
             </div>
