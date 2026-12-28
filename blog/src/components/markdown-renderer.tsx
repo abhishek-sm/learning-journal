@@ -5,31 +5,34 @@ import rehypeKatex from "rehype-katex";
 import rehypeSlug from "rehype-slug";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypePrettyCode from "rehype-pretty-code";
+import { CodeCopyWrapper } from "./code-copy-wrapper";
 import "katex/dist/katex.min.css";
 
 export async function MarkdownRenderer({ content }: { content: string }) {
   return (
-    <div className="prose-article">
-      <MDXRemote
-        source={content}
-        options={{
-          mdxOptions: {
-            remarkPlugins: [remarkGfm, remarkMath],
-            rehypePlugins: [
-              rehypeSlug,
-              [rehypeAutolinkHeadings, { behavior: "wrap" }],
-              rehypeKatex,
-              [
-                rehypePrettyCode,
-                {
-                  theme: { dark: "github-dark", light: "github-light" },
-                  keepBackground: false,
-                },
+    <CodeCopyWrapper>
+      <div className="prose-article">
+        <MDXRemote
+          source={content}
+          options={{
+            mdxOptions: {
+              remarkPlugins: [remarkGfm, remarkMath],
+              rehypePlugins: [
+                rehypeSlug,
+                [rehypeAutolinkHeadings, { behavior: "wrap" }],
+                rehypeKatex,
+                [
+                  rehypePrettyCode,
+                  {
+                    theme: { dark: "github-dark", light: "github-light" },
+                    keepBackground: false,
+                  },
+                ],
               ],
-            ],
-          },
-        }}
-      />
-    </div>
+            },
+          }}
+        />
+      </div>
+    </CodeCopyWrapper>
   );
 }

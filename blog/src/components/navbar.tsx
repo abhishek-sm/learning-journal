@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ThemeSwitch } from "./theme-switch";
-import { Search } from "lucide-react";
+import { Bookmark, Search } from "lucide-react";
 
 const links = [
   { href: "/articles", label: "Articles" },
@@ -29,6 +29,13 @@ export function Navbar() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <Link
+            href="/bookmarks"
+            aria-label="Saved articles"
+            className="flex h-9 w-9 items-center justify-center rounded-md border border-border transition-colors hover:bg-muted"
+          >
+            <Bookmark size={16} />
+          </Link>
           <Link
             href="/search"
             aria-label="Search"
