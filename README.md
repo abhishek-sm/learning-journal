@@ -114,5 +114,3 @@ npx prisma migrate deploy
 - Review generated SQL before applying production migrations.
 
 **Mental model:** Update schema → Generate migration → Review → Commit → Deploy migration to Neon.
-
-## Useful commands
