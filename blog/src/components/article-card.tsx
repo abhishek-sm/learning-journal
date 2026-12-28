@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { BookmarkButton } from "./bookmark-button";
 import { formatDate } from "@/lib/utils";
 
 export type ArticleCardData = {
@@ -43,6 +44,21 @@ export function ArticleCard({ article }: { article: ArticleCardData }) {
           {article.publishedAt && <span>{formatDate(article.publishedAt)}</span>}
           <span aria-hidden>&middot;</span>
           <span>{article.readingTime} min read</span>
+          <BookmarkButton
+            compact
+            article={{
+              slug: article.slug,
+              title: article.title,
+              excerpt: article.excerpt,
+              coverImage: article.coverImage,
+              readingTime: article.readingTime,
+              publishedAt:
+                article.publishedAt instanceof Date
+                  ? article.publishedAt.toISOString()
+                  : (article.publishedAt ?? null),
+              category: article.category,
+            }}
+          />
         </div>
       </div>
     </Link>
